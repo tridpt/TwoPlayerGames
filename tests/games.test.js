@@ -292,3 +292,49 @@ test("Online: P1 của ván đi trước dù ghế phòng 1 được chọn mở
     if (api.destroy) api.destroy();
   }
 });
+
+test("Pong: hai vợt độc lập, không cộng tốc độ, tạm dừng và nhả nút", (t) => {
+  let frame, move, pause;
+  const keys = {};
+  const y = [];
+  const canvas = global.document.createElement("canvas");
+  const g = canvas.getContext("2d");
+  g.fillRect = (x, top, w, h) => { if (w === 12 && h === 80) y[x === 0 ? 0 : 1] = top; };
+  canvas.getContext = () => g;
+  t.mock.method(global.document, "createElement", () => canvas);
+  t.mock.method(global, "requestAnimationFrame", (fn) => { frame = fn; });
+  t.mock.method(global.window, "addEventListener", (name, fn) => { keys[name] = fn; });
+  t.mock.method(global.window, "removeEventListener", (name) => { delete keys[name]; });
+
+  const ctx = makeCtx({ powerups: "off" });
+  ctx.localControls = {
+    attach(el, onMove, onPause) { move = onMove; pause = onPause; },
+    help(value) { pause(value); },
+  };
+  const game = loadGame("pong").create(ctx);
+  assert.deepStrictEqual(y, [170, 170]);
+  move(0, -1);
+  frame();
+  assert.deepStrictEqual(y, [163.5, 170]);
+  keys.keydown({ key: "w", preventDefault() {} });
+  move(1, 1);
+  frame();
+  assert.deepStrictEqual(y, [157, 176.5]);
+  move(0, 0);
+  frame();
+  assert.deepStrictEqual(y, [150.5, 183]);
+  game.pause();
+  frame();
+  game.resume();
+  frame();
+  assert.deepStrictEqual(y, [150.5, 183]);
+  game.destroy();
+  assert.deepStrictEqual(keys, {});
+});
+
+test("Pong: không gắn tay cầm cục bộ vào ngữ cảnh online hoặc replay", () => {
+  const ctx = makeCtx({});
+  ctx.isOnline = true;
+  ctx.localControls = { attach() { assert.fail("Không được ghép máy"); } };
+  loadGame("pong").create(ctx).destroy();
+});

@@ -122,6 +122,44 @@ load registry đủ game, kiểm tra nhóm game trong menu, chạy smoke test HT
 WebSocket tạo/vào phòng, **quét chữ Việt còn sót khi ở chế độ tiếng Anh** cho cả 77 game,
 và chạy test tích hợp **kết nối lại (reconnect)** + **phòng công khai** + **chat**.
 
+### Pong chung máy với điện thoại (tùy chọn)
+
+Bản mặc định và `npm start` vẫn dùng bàn phím. Để tạo bản tĩnh riêng, dùng Git,
+Node.js và [Controller+ SDK v0.40.4](https://github.com/controller-plus/sdk/tree/6576f93d770b32155411834ddc157269d927481c)
+ở thư mục bên cạnh. Lệnh build không tải gì, cần thư mục `dist` chưa tồn tại.
+
+```bash
+git clone --depth 1 --branch v0.40.4 https://github.com/controller-plus/sdk.git ../sdk
+node scripts/build-pong-phone.js ../sdk
+python3 -m http.server 8777 --bind 127.0.0.1 --directory dist
+```
+
+Mở `http://127.0.0.1:8777/#play/pong`, đóng hướng dẫn, chọn **Điện thoại → Kết nối**.
+Quét QR trên máy tính, chọn **Join in your browser**, nhấn **Skip** hoặc **Play**,
+rồi chọn vợt còn trống. Giữ nút lên/xuống để bắt đầu. Có thể dùng W/S và ↑/↓,
+hoặc mở lại **Điện thoại** để ghép máy thứ hai. Mất mạng thì vợt dừng nhận nút
+từ máy đó, giữ chỗ tối đa 5 phút. Chọn **Disconnect** trên điện thoại để nhường chỗ.
+Chơi lại giữ tay cầm. **Ngắt tất cả** hoặc thoát Pong sẽ đóng kết nối.
+
+Chỉ khi nhấn **Kết nối**, game mới nạp `sdk/src/relay-host.mjs`, `surface.mjs` và
+các mô-đun liên quan từ cùng máy chủ. Giữ `sdk/LICENSE.md` cùng bản build (Controller+
+SDK Integration License 0.1, khác MIT của game). Dùng HTTPS khi triển khai. Để tắt,
+phục vụ lại bản mặc định. Không cần thêm gói npm hay sửa CSP của server Node.
+
+Game gửi tên và mã Pong cùng giới hạn hai máy đến `https://controller.plus/relay/api/rooms`
+rồi dùng WebSocket của dịch vụ để chuyển nút bấm và giao diện riêng cho từng máy.
+Không dùng WebRTC, dò relay, gửi hồ sơ, chat, điểm hay dữ liệu bàn chơi.
+Trang điều khiển do controller.plus phục vụ dùng phiên bản hiện hành và có thống kê
+sử dụng theo mã ngẫu nhiên, trừ khi trình duyệt bật GPC hoặc Do Not Track.
+Đây là dịch vụ ngoài, cần Internet. Không chia sẻ ảnh có mã mời thật.
+
+Kiểm thử riêng với Chromium có sandbox và fixture loopback của SDK (Node.js 22+,
+chạy `npm ci` ở game và `npm ci --ignore-scripts` trong SDK trước khi thử).
+
+```bash
+PONG_SDK=../sdk CHROME_PATH=/usr/bin/chromium node --test tests/pong-phone-it.js
+```
+
 ### Chơi online cùng mạng LAN
 
 Người chơi thứ hai mở `http://<IP-máy-chủ>:8777` (ví dụ `http://192.168.1.10:8777`),

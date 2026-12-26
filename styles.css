@@ -3824,6 +3824,45 @@ body.theme-light .tour-ring { box-shadow: 0 0 0 9999px rgba(20, 26, 50, 0.45), 0
   touch-action: none;
 }
 
+.pong-local { max-width: 100%; margin-top: 8px; }
+.pong-local canvas { display: block; max-width: 100%; }
+.pong-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.pong-controls .btn { min-height: 44px; }
+.pong-controls span {
+  flex: 1;
+  font-weight: 700;
+  border-bottom: 3px solid;
+  padding: 8px 0;
+}
+.pong-controls span:last-child { text-align: right; }
+.pong-pair {
+  width: min(92vw, 460px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.pong-pair::backdrop { background: rgba(12, 10, 8, 0.7); }
+.pong-pair h3 { margin: 0; font: bold 1.4rem var(--font-head); }
+.pong-pair p { margin: 12px 0; color: var(--muted); line-height: 1.5; }
+.pong-pair img { width: min(62vw, 270px); padding: 12px; background: white; border-radius: 12px; }
+.pong-pair strong:not([hidden]) { display: block; font-size: 1.4rem; letter-spacing: 0.16em; }
+.pong-pair .pong-controls { margin: 18px 0 0; }
+@media (max-width: 700px) {
+  .pong-controls span { flex: 1 1 45%; order: -1; font-size: 0.86rem; }
+}
+
 /* ---------- Pool Battle ---------- */
 .pool-root {
   display: flex;

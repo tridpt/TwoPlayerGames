@@ -157,6 +157,7 @@
   let pendingRoomCode = null;
   let roomPollTimer = null;
   let instance = null;
+  let localControls = null;
   let scores = [0, 0];
   let restartReadySeats = [];
   let sessionLocked = false;
@@ -309,6 +310,13 @@
           el.turnBanner.style.color = "var(--text)";
           el.scoreP1.classList.remove("active");
           el.scoreP2.classList.remove("active");
+          return;
+        }
+        if (localControls) {
+          el.turnBanner.textContent = "P1 + P2";
+          el.turnBanner.style.color = "";
+          el.scoreP1.classList.add("active");
+          el.scoreP2.classList.add("active");
           return;
         }
         const name = idx === 0 ? el.p1Name.textContent : el.p2Name.textContent;
@@ -2303,6 +2311,7 @@
   // ====================== Vòng chơi ======================
   function startGame(seed, opts = {}) {
     cancelAI();
+    if (localControls && (online || vsAI || !selectedGame.createLocalControls)) teardownInstance();
     // Game cần từ điển mà chưa nạp xong: nạp trễ rồi chạy lại đúng lượt này.
     if (selectedGame && DICT_GAMES.has(selectedGame.id) && !dictReady()) {
       el.status.textContent = tt("loadingDict");
@@ -2364,6 +2373,11 @@
     updateRestartButtons();
 
     const ctx = makeContext(seed);
+    if (!online && !vsAI && selectedGame.createLocalControls) {
+      // Giữ tay cầm khi chơi lại hoặc sang ván kế trong cùng trận.
+      localControls ||= selectedGame.createLocalControls(ctx.t, () => el.winAgain.click());
+      ctx.localControls = localControls;
+    }
     ctx.fastForward = !!opts.fastForward;
     applyScoreboardNames();
     if (opts.fastForward) rebuildingHistory = true;
@@ -2404,6 +2418,8 @@
   }
 
   function teardownInstance() {
+    localControls?.destroy();
+    localControls = null;
     cancelAI();
     if (typeof closeReplay === "function") closeReplay();
     if (instance && typeof instance.destroy === "function") {
@@ -2439,6 +2455,7 @@
 
   function startLocalGame(game, options) {
     if (!game || game.localReady === false) return;
+    if (localControls) teardownInstance();
     online = null;
     vsAI = false;
     selectedGame = game;
@@ -2554,6 +2571,7 @@
 
   // ---- Điều hướng màn hình ----
   function show(viewId) {
+    if (localControls && viewId !== "gameView") teardownInstance();
     if (viewId !== "lobbyView") stopRoomPolling();
     if (viewId === "menu" && menuCategories.length) {
       refreshDynamicCategories();
@@ -2708,6 +2726,11 @@
     el.helpBody.innerHTML = "<ol class='help-list'>" +
       steps.map((s) => `<li>${s}</li>`).join("") +
       "</ol>";
+    if (localControls) {
+      const hint = document.createElement("li");
+      hint.textContent = localControls.hint();
+      el.helpBody.querySelector("ol").prepend(hint);
+    }
     el.helpOverlay.classList.remove("hidden");
     focusOverlay(el.helpOverlay);
   }
@@ -3241,6 +3264,7 @@
     updateLangBtn();
     I18n.onChange(() => {
       updateLangBtn();
+      localControls?.refresh();
       renderMenu();
       updateProfileChip();
       if (el.profileView && !el.profileView.classList.contains("hidden")) openProfile();

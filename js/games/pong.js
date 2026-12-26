@@ -33,7 +33,20 @@
     const particles = [];
     const powerups = []; // { x, y, type, r }
     const keys = {};
+    const controls = !ctx.isOnline && !ctx.vsAI && ctx.localControls;
+    const phone = [0, 0];
+    let paused = false;
     let spawnTimer = 0;
+
+    function move(seat, direction) {
+      phone[seat] = direction;
+      if (direction && !running && !over && !paused) startLoop();
+    }
+
+    function release() {
+      for (const k of Object.keys(keys)) keys[k] = false;
+      phone.fill(0);
+    }
 
     const POWER_TYPES = ["multi", "grow", "speed"];
     const POWER_INFO = {
@@ -70,6 +83,7 @@
     function onKey(e, down) {
       const k = e.key.toLowerCase();
       if (["w", "s", "arrowup", "arrowdown"].includes(k)) {
+        if (paused || (controls && down && e.repeat && !keys[k])) return;
         keys[k] = down;
         e.preventDefault();
         if (down && !running && !over) startLoop();
@@ -79,14 +93,19 @@
     const ku = (e) => onKey(e, false);
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
+    window.addEventListener("blur", release);
+    if (controls) controls.attach(canvas, move, (value) => {
+      paused = value;
+      if (paused) release();
+    });
 
     function curPaddleH(side) { return paddleBoost[side] > 0 ? paddleH[side] * 1.6 : paddleH[side]; }
 
     function update() {
-      if (keys["w"]) p1y -= PADDLE_SPEED;
-      if (keys["s"]) p1y += PADDLE_SPEED;
-      if (keys["arrowup"]) p2y -= PADDLE_SPEED;
-      if (keys["arrowdown"]) p2y += PADDLE_SPEED;
+      if (keys["w"] || phone[0] === -1) p1y -= PADDLE_SPEED;
+      if (keys["s"] || phone[0] === 1) p1y += PADDLE_SPEED;
+      if (keys["arrowup"] || phone[1] === -1) p2y -= PADDLE_SPEED;
+      if (keys["arrowdown"] || phone[1] === 1) p2y += PADDLE_SPEED;
       const h1 = curPaddleH(0), h2 = curPaddleH(1);
       p1y = Math.max(0, Math.min(H - h1, p1y));
       p2y = Math.max(0, Math.min(H - h2, p2y));
@@ -188,6 +207,7 @@
     }
 
     function afterScore(dir) {
+      phone.fill(0);
       if (score[0] >= WIN_SCORE || score[1] >= WIN_SCORE) {
         over = true; running = false;
         const winner = score[0] > score[1] ? 0 : 1;
@@ -195,12 +215,18 @@
         ctx.setStatus(ctx.t(`🎉 Người chơi ${winner + 1} thắng ${score[0]}–${score[1]}!`,
           `🎉 Player ${winner + 1} wins ${score[0]}–${score[1]}!`));
         ctx.setTurn(-1);
+        if (controls) controls.finish();
         return;
       }
       running = false;
       powerups.length = 0;
       paddleBoost[0] = paddleBoost[1] = 0;
       resetBalls(dir);
+      if (controls) {
+        ctx.setStatus(ctx.t(`Tỉ số ${score[0]} – ${score[1]}. Nhấn phím hoặc chạm lại để tiếp tục.`,
+          `Score ${score[0]} – ${score[1]}. Press a key or touch again to continue.`));
+        return;
+      }
       ctx.setStatus(ctx.t(`Tỉ số ${score[0]} – ${score[1]}. Nhấn phím để tiếp tục.`,
         `Score ${score[0]} – ${score[1]}. Press a key to continue.`));
     }
@@ -270,7 +296,7 @@
     }
 
     function loop() {
-      if (running) update();
+      if (running && !paused) update();
       draw();
       if (!over) raf = requestAnimationFrame(loop);
     }
@@ -284,23 +310,35 @@
     function applyMove() {} // Pong không dùng relay online
 
     const cleanup = () => {
+      observer.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
+      window.removeEventListener("blur", release);
     };
     const observer = new MutationObserver(() => {
-      if (!document.body.contains(canvas)) { cleanup(); observer.disconnect(); }
+      if (!document.body.contains(canvas)) cleanup();
     });
     observer.observe(ctx.boardEl.parentNode || document.body, { childList: true, subtree: true });
 
     resetBalls(Math.random() < 0.5 ? -1 : 1);
     spawnTimer = 150;
     ctx.setTurn(0);
-    ctx.setStatus(ctx.t(`Nhấn W/S (P1) hoặc ↑/↓ (P2) để bắt đầu. Ai đạt ${WIN_SCORE} điểm trước thắng!`,
-      `Press W/S (P1) or ↑/↓ (P2) to start. First to ${WIN_SCORE} points wins!`));
+    if (controls) {
+      ctx.setStatus(ctx.t(`Giữ nút trên điện thoại hoặc nhấn W/S, ↑/↓ để bắt đầu. Ai đạt ${WIN_SCORE} điểm trước thắng!`,
+        `Hold a phone button or press W/S or ↑/↓ to start. First to ${WIN_SCORE} wins!`));
+    } else {
+      ctx.setStatus(ctx.t(`Nhấn W/S (P1) hoặc ↑/↓ (P2) để bắt đầu. Ai đạt ${WIN_SCORE} điểm trước thắng!`,
+        `Press W/S (P1) or ↑/↓ (P2) to start. First to ${WIN_SCORE} points wins!`));
+    }
     draw();
     raf = requestAnimationFrame(loop);
-    return { applyMove };
+    const api = { applyMove, destroy: cleanup };
+    if (controls) {
+      api.pause = () => controls.help(true);
+      api.resume = () => controls.help(false);
+    }
+    return api;
   }
 
   window.GameRegistry.register({
