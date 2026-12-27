@@ -211,6 +211,7 @@ GameRegistry.get("pong").createLocalControls = function (t, playAgain) {
       const next = await createRoom({
         game: { id: "pong", name: "Pong" }, maxPlayers: 2, localControllers: false, peer: false,
         relay: "https://controller.plus",
+        signal: request.signal,
         fetchImpl: (url, init) => fetch(url, { ...init, credentials: "omit", referrerPolicy: "no-referrer",
           redirect: "error", signal: AbortSignal.any([request.signal, init.signal]) }),
       });
