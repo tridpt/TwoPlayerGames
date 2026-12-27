@@ -6,9 +6,9 @@ const { execFileSync } = require("node:child_process");
 
 const sdk = process.argv[2];
 if (!sdk) throw new Error("node scripts/build-pong-phone.js <thư mục Git của SDK>");
-const revision = "6576f93d770b32155411834ddc157269d927481c";
+const revision = "08ad2c496161f45fec3d245393fb7943b12c342d";
 const git = (...args) => execFileSync("git", ["-C", sdk, ...args], { encoding: "utf8" });
-if (git("rev-parse", "HEAD").trim() !== revision) throw new Error("Cần Controller+ SDK v0.40.4");
+if (git("rev-parse", "HEAD").trim() !== revision) throw new Error("Cần Controller+ SDK v0.41.6");
 
 const root = path.resolve(__dirname, "..");
 const out = path.join(root, "dist");
