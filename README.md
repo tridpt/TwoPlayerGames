@@ -125,11 +125,11 @@ và chạy test tích hợp **kết nối lại (reconnect)** + **phòng công k
 ### Pong chung máy với điện thoại (tùy chọn)
 
 Bản mặc định và `npm start` vẫn dùng bàn phím. Để tạo bản tĩnh riêng, dùng Git,
-Node.js và [Controller+ SDK v0.40.4](https://github.com/controller-plus/sdk/tree/6576f93d770b32155411834ddc157269d927481c)
+Node.js và [Controller+ SDK v0.41.6](https://github.com/controller-plus/sdk/tree/08ad2c496161f45fec3d245393fb7943b12c342d)
 ở thư mục bên cạnh. Lệnh build không tải gì, cần thư mục `dist` chưa tồn tại.
 
 ```bash
-git clone --depth 1 --branch v0.40.4 https://github.com/controller-plus/sdk.git ../sdk
+git clone --depth 1 --branch v0.41.6 https://github.com/controller-plus/sdk.git ../sdk
 node scripts/build-pong-phone.js ../sdk
 python3 -m http.server 8777 --bind 127.0.0.1 --directory dist
 ```
